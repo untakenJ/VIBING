@@ -43,28 +43,23 @@ npm install
 
 ## Environment Setup
 
-Before running the application, you need to configure the required API keys.
+For a new local installation, copy the example file and fill in the three keys in `.env.local`. If the file already exists, edit it directly.
 
-**⚠️ IMPORTANT SECURITY NOTE:** All API keys are now stored as **server-side environment variables** (without the `VITE_` prefix). This ensures they are never exposed to the client and remain secure. The application uses server-side API routes to proxy all third-party API calls.
+```bash
+cp env.example .env.local
+```
 
-1. Copy the example environment file:
-   ```bash
-   cp env.example .env.local
-   ```
+| Server environment variable | Where to get the key | Used for |
+| --- | --- | --- |
+| `OPENAI_API_KEY` | [OpenAI](https://platform.openai.com/api-keys) | Image descriptions and chat |
+| `IMGBB_API_KEY` | [ImgBB](https://api.imgbb.com/) | Sketch uploads |
+| `COMFY_API_KEY` | [Comfy Platform](https://platform.comfy.org/profile/api-keys) | Text-to-image and image-to-image generation with Stable Diffusion 3.5 Large Turbo |
 
-2. Edit `.env.local` and fill in your actual API keys:
-   - `OPENAI_API_KEY`: Your OpenAI API key (for GPT-4o-mini, used for image description and chat assistant)
-   - `IMGBB_API_KEY`: Your ImgBB API key (for image upload)
-   - `STABILITY_KEY`: Your Stability AI API key (for image generation)
+### Upgrading an existing installation
 
-   **Note:** These variables do NOT have the `VITE_` prefix, which means they are only accessible on the server side and will never be exposed to the client.
+VIBING uses [Comfy's Stability AI compatibility API](https://comfy.org/stability/). Create a Comfy API key and add credits to the same workspace. Set `COMFY_API_KEY` locally and on your deployment platform. The old Stability AI key cannot authenticate with Comfy. Keep your existing OpenAI and ImgBB keys.
 
-   You can obtain these API keys from:
-   - OpenAI: https://platform.openai.com/api-keys
-   - ImgBB: https://api.imgbb.com/
-   - Stability AI: https://platform.stability.ai/
-
-3. Save the `.env.local` file (it will be ignored by git)
+Keep all three keys on the server. Do not add a `VITE_` prefix or commit files containing real keys.
 
 ## Developing
 
@@ -81,24 +76,13 @@ npm run dev -- --open
 
 ### Prerequisites
 
-Before building for production, ensure you have configured the environment variables:
+For a local production preview, copy the example file if you do not already have a `.env.production` file.
 
-1. **For local production build and preview:**
-   ```bash
-   cp env.production.example .env.production
-   ```
-   
-   Edit `.env.production` and fill in your actual API keys (same as development):
-   - `OPENAI_API_KEY`: Your OpenAI API key
-   - `IMGBB_API_KEY`: Your ImgBB API key
-   - `STABILITY_KEY`: Your Stability AI API key
+```bash
+cp env.production.example .env.production
+```
 
-   **Note:** These are server-side environment variables (no `VITE_` prefix) and will not be exposed to the client.
-
-2. **For deployment platforms** (Vercel, Netlify, Render, etc.):
-   - Configure the environment variables in your platform's dashboard/settings
-   - The same three variables are required: `OPENAI_API_KEY`, `IMGBB_API_KEY`, `STABILITY_KEY`
-   - **Important:** Do NOT use `VITE_` prefix - these are server-side only variables
+Set `OPENAI_API_KEY`, `IMGBB_API_KEY`, and `COMFY_API_KEY` in `.env.production`. For a hosted deployment, set the same variables in the hosting platform's dashboard. The Node server reads them at runtime.
 
 ### Build Commands
 
@@ -106,9 +90,7 @@ Before building for production, ensure you have configured the environment varia
    ```bash
    npm run build
    ```
-   This will create an optimized production build. The output location depends on the adapter:
-   - For `adapter-auto`: Typically `.output` directory
-   - The build process will optimize your code and create a production-ready version
+   The configured Node adapter writes the production build to `.output`.
 
 2. **Preview the production build locally:**
    ```bash
@@ -122,41 +104,12 @@ The project uses `@sveltejs/adapter-node` for Node.js deployment, which is suita
 
 #### Deploying to Render
 
-1. **Create a new Web Service** on Render:
-   - Connect your GitHub repository
-   - Select "Web Service"
+1. Open the existing Web Service in the [Render Dashboard](https://dashboard.render.com/). For a new deployment, connect the GitHub repository and create a Node Web Service with Node.js 18 or higher. Use `npm install && npm run build` as the build command and `npm start` as the start command.
+2. Under **Environment → Environment Variables**, set `OPENAI_API_KEY`, `IMGBB_API_KEY`, and `COMFY_API_KEY`. If upgrading, add the Comfy key and keep the other two keys. Render supplies `PORT` automatically.
+3. If the updated code is already live, select **Save and deploy**. If you are about to push the code, select **Save only** and deploy the updated commit from the linked branch. With automatic deploys disabled, use **Manual Deploy → Deploy latest commit**. See [Render's environment variable guide](https://render.com/docs/configure-environment-variables).
+4. Test **Generate with Prompt**, then draw on the result and test **Generate with Prompt and Image**.
 
-2. **Configure Build & Start Commands**:
-   - **Build Command**: `npm install && npm run build`
-   - **Start Command**: `npm start`
-   - **Environment**: `Node`
-   - **Node Version**: `18` or higher (specify in package.json engines field)
-
-3. **⚠️ Important: Set Environment Variables**:
-   
-   **CRITICAL**: Set these server-side environment variables in Render (they do NOT have the `VITE_` prefix):
-   
-   - `OPENAI_API_KEY`: Your OpenAI API key
-   - `IMGBB_API_KEY`: Your ImgBB API key
-   - `STABILITY_KEY`: Your Stability AI API key
-   
-   **How to set**:
-   - Go to your Render service dashboard
-   - Navigate to "Environment" section
-   - Add all three variables with their values (without `VITE_` prefix)
-   - **Save the changes** (this will trigger a rebuild)
-   
-   **Note**: 
-   - `PORT` environment variable is automatically provided by Render - you don't need to set it manually.
-   - These are server-side variables and will never be exposed to the client, ensuring your API keys remain secure.
-
-4. **Deploy**: Render will automatically build and deploy your application. The server will listen on the PORT provided by Render.
-
-**Troubleshooting**:
-- If build fails, check that all three environment variables (`OPENAI_API_KEY`, `IMGBB_API_KEY`, `STABILITY_KEY`) are set in Render dashboard
-- **Important:** Do NOT use `VITE_` prefix - these are server-side only variables
-- If the app doesn't start, check the logs for any missing dependencies
-- Ensure Node.js version is 18 or higher (configured in package.json engines field)
+If image uploads fail with HTTP 413, set `BODY_SIZE_LIMIT` to `10M` in Render and redeploy. The [SvelteKit Node adapter](https://svelte.dev/docs/kit/adapter-node#Environment-variables-BODY_SIZE_LIMIT) defaults to `512K`.
 
 #### Other Deployment Platforms
 
@@ -164,12 +117,7 @@ The project uses `@sveltejs/adapter-node` for Node.js deployment, which is suita
 - **Node.js servers**: Current setup with `adapter-node` is ready
 - **Static hosting**: Would require switching to `@sveltejs/adapter-static`
 
-**Important**: When deploying to production, make sure to set the environment variables in your hosting platform's environment settings. The required variables are (without `VITE_` prefix):
-- `OPENAI_API_KEY`
-- `IMGBB_API_KEY`
-- `STABILITY_KEY`
-
-These are server-side environment variables that will never be exposed to the client, ensuring your API keys remain secure.
+Set the three server variables listed in [Environment Setup](#environment-setup) in your hosting platform's environment settings.
 
 > For more information about adapters, see [SvelteKit adapters documentation](https://svelte.dev/docs/kit/adapters).
 

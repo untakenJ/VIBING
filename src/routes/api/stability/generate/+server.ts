@@ -16,10 +16,14 @@ export const POST = (async ({ request }) => {
     });
   }
 
+  const apiKey = env.COMFY_API_KEY?.trim();
+  if (!apiKey) {
+    console.error('[Comfy Generate] COMFY_API_KEY is not configured');
+    return Response.json({ error: 'Image generation is not configured.' }, { status: 500 });
+  }
+
   try {
-    const baseURL = 'https://api.stability.ai/v2beta/stable-image';
-    const endpoint = '/generate/sd3';
-    const fullEndpoint = `${baseURL}${endpoint}`;
+    const fullEndpoint = 'https://stability.comfy.org/v2beta/stable-image/generate/sd3';
 
     const stabilityFormData = new FormData();
     stabilityFormData.append('prompt', prompt.trim());
@@ -40,7 +44,7 @@ export const POST = (async ({ request }) => {
     const response = await fetch(fullEndpoint, {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${env.STABILITY_KEY}`,
+        'Authorization': `Bearer ${apiKey}`,
         'Accept': 'image/*'
       },
       body: stabilityFormData
@@ -61,7 +65,7 @@ export const POST = (async ({ request }) => {
         errorText = `HTTP ${response.status} ${response.statusText}`;
       }
       
-      console.error('[Stability Generate] API error:', response.status, errorText);
+      console.error('[Comfy Generate] API error:', response.status, errorText);
       return new Response(JSON.stringify({ 
         error: `Failed to generate image: ${errorText}` 
       }), {
